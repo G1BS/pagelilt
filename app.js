@@ -29,10 +29,23 @@ function appearance(){
  root.style.setProperty('--size',prefs.size+'px')
  root.style.setProperty('--width',prefs.width+'px')
 }
+const englishVoice=v=>/^en(?:[-_]|$)/i.test(v.lang)
+const indianVoice=v=>/^en[-_](?:Latn[-_])?IN(?:[-_]|$)/i.test(v.lang)
+function automaticVoice(){
+ return voices.find(indianVoice)||voices.find(v=>v.default)||voices[0]
+}
 function loadVoices(){
- voices=synth?.getVoices()||[]
- $('voice').replaceChildren(new Option('System default',''),...voices.map(v=>new Option(v.name+' ('+v.lang+')',v.voiceURI)))
- $('voice').value=voices.some(v=>v.voiceURI===prefs.voice)?prefs.voice:''
+ voices=(synth?.getVoices()||[]).filter(englishVoice)
+  .sort((a,b)=>Number(indianVoice(b))-Number(indianVoice(a))||a.name.localeCompare(b.name))
+ const picker=$('voice')
+ const india=voices.some(indianVoice)
+ picker.replaceChildren(new Option(india?'Auto · English (India)':'Auto · English',''))
+ for(const v of voices){
+  picker.add(new Option(v.name+' · '+(indianVoice(v)?'English (India)':v.lang),v.voiceURI))
+ }
+ picker.value=voices.some(v=>v.voiceURI===prefs.voice)?prefs.voice:''
+ $('voiceHint').textContent=india?'Auto prefers Indian English.':
+  'No Indian English voice detected. Add English (India) in your device’s speech settings, then reopen PageLilt.'
 }
 loadVoices()
 synth?.addEventListener('voiceschanged',loadVoices)
@@ -51,7 +64,7 @@ for(const id of [...Object.keys(prefs).filter(k=>k!=='compact'),'rate']){
  }
 }
 appearance()
-$('settings').onclick=()=>$('options').showModal()
+$('settings').onclick=()=>{loadVoices();$('options').showModal()}
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close())
 function library(){
  stop();book=null;$('reader').hidden=true;$('home').hidden=false
@@ -96,8 +109,8 @@ function speak(){
  if(book.done)book.index=0
  book.done=false;state='playing';focusSentence()
  const u=utterance=new SpeechSynthesisUtterance(nodes[book.index].textContent.trim())
- u.voice=voices.find(v=>v.voiceURI===prefs.voice)||null
- u.lang=u.voice?.lang||book.lang||navigator.language
+ u.voice=voices.find(v=>v.voiceURI===prefs.voice)||automaticVoice()||null
+ u.lang=u.voice?.lang.replaceAll('_','-')||'en-IN'
  u.rate=prefs.speed;u.volume=prefs.volume
 
  u.onend=()=>{

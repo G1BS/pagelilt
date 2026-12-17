@@ -1,6 +1,6 @@
 const prefix='simple-reader:'+self.registration.scope+':'
-const version=prefix+'6'
-const files=['./','index.html','styles.css?v=4','app.js?v=6','manifest.webmanifest',
+const version=prefix+'7'
+const files=['./','index.html','styles.css?v=4','app.js?v=7','manifest.webmanifest',
  'icon-180.png','icon-192.png','icon-512.png','vendor/Readability.js',
  'vendor/pdf.mjs','vendor/worker.mjs','vendor/mammoth.js']
 const urls=new Set(files.map(path=>new URL(path,self.registration.scope).href))
