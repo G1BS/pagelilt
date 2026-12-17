@@ -4,10 +4,18 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>PageLilt</title><link rel="stylesheet" href="styles.css?v=4"><script defer src="vendor/Readability.js"></script><script defer src="app.js?v=5"></script></head>
+<title>PageLilt</title><link rel="stylesheet" href="styles.css?v=4"><script defer src="vendor/Readability.js"></script><script defer src="app.js?v=6"></script></head>
 <body><header><button id="brand"><svg viewBox="0 0 40 40" width="38" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#6252ce"/><path d="M9 14v12m5-16v19m6-13v15m6-21v19m5-15v12" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg>PageLilt</button><button id="install">Install</button><button id="settings" aria-label="Reading settings">Aa <small>⌄</small></button></header>
 <main id="home"><div id="imports"><div class="wave" aria-hidden="true"></div><h1>What would you like to read?</h1><p>Bring an article or document and listen as you read.</p>
 <form id="link"><span data-icon="link"></span><input id="url" type="url" required placeholder="Paste an article URL" aria-label="Article URL"><button class="primary">Open <span>→</span></button></form>
+<section id="fallback" hidden>
+<p id="reason" role="status"></p>
+<a id="source" target="_blank" rel="noopener noreferrer">Open original ↗</a>
+<button id="copyArticle">Paste text</button>
+<button id="savedPage">Import saved HTML</button>
+<input hidden id="htmlFile" type="file" accept=".html,.htm,text/html">
+<small style="display:block">Copy the article text you can access, or save the page as HTML in your browser and import it here.</small>
+</section>
 <section class="cards"><button id="pdf"><i data-icon="pdf"></i>Upload PDF<small>PDF files</small></button><button id="doc"><i data-icon="doc"></i>Upload document<small>DOCX or TXT files</small></button><button id="paste"><i data-icon="paste"></i>Paste text<small>From your clipboard</small></button></section>
 <input hidden type="file" id="file"><p id="status" role="status"></p>
 </div><section class="recent"><h2>Recently opened</h2><div id="history"></div></section></main>

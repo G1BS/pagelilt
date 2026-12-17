@@ -30,3 +30,7 @@ Open the published HTTPS site. On Android, tap Install or use Chrome's Add to Ho
 The app caches only its own interface and libraries. Saved articles and document imports work offline. URL imports and remote voices need connectivity. Mobile operating systems can suspend speech when the screen locks. Keep the reader open for continuous playback.
 
 When updating cached files, increment the cache version in sw.js and keep the script and stylesheet URLs in sync with index.html. Close all open app windows to activate a downloaded update.
+
+## If a link fails
+
+A page can open in a browser tab while denying cross-origin requests from PageLilt. Choose Open original and copy the visible article, then return and choose Paste text. On desktop you can also press Ctrl+S (Command+S on Mac), select HTML only, then choose Import saved HTML. Use pages you have permission to read. PageLilt extracts text locally without running scripts. Dynamic pages may save without their text.

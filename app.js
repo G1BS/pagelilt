@@ -215,32 +215,71 @@ function blocks(root){
  }
  return result.length?result:lines(root.textContent)
 }
-$('link').onsubmit=async e=>{
- e.preventDefault();$('status').textContent='Opening article…'
- try{
- const url=new URL($('url').value)
- if(!['https:','http:'].includes(url.protocol))throw Error()
- const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(15000)})
- if(!response.ok||!response.headers.get('content-type')?.includes('html'))throw Error()
+function importPage(html,source){
  // Keep imported markup detached. Only plain text reaches the reader.
- const t=document.createElement('template');t.innerHTML=await response.text()
+ const t=document.createElement('template');t.innerHTML=html
  const page=document.implementation.createHTMLDocument('')
  page.body.append(t.content)
- const title=page.querySelector('h1')?.textContent.trim()||page.body.querySelector('title')?.textContent
- page.querySelectorAll('script,style,iframe,object,embed,link,base,img,video,audio,form,nav,aside,footer,[hidden],[aria-hidden=true],[id*=widget i],.advertisement,.related-news,.social-share').forEach(n=>n.remove())
- const body=page.querySelector('[itemprop="articleBody"],#contentdata,.article-body,.story-body')
+ const title=page.querySelector('meta[property="og:title"]')?.content||page.querySelector('h1')?.textContent.trim()||page.body.querySelector('title')?.textContent
+ page.querySelectorAll('script,style,iframe,object,embed,link,base,img,video,audio,form,nav,aside,noscript,template,footer,[hidden],[aria-hidden=true],[id*=widget i],.advertisement,.related-news,.social-share').forEach(n=>n.remove())
+ const body=page.querySelector('.available-content .body.markup')||page.querySelector('[itemprop="articleBody"],#contentdata,.article-body,.story-body')
  if(body)page.body.replaceChildren(body)
- const parsed=new Readability(page.cloneNode(true),{disableJSONLD:true,charThreshold:150}).parse()
+ const parsed=window.Readability && new Readability(page.cloneNode(true),{disableJSONLD:true,charThreshold:150}).parse()
  if(parsed?.content)t.innerHTML=parsed.content
  const root=parsed?.content?t.content:body||page.querySelector('article,main')
  if(!root)throw Error()
- const headline=title||parsed?.title||url.hostname
+ const headline=title||parsed?.title||source
  const clean=blocks(root).filter(([,text])=>text.trim()!==headline&&!/^(also read|read more|advertisement|sponsored links)\s*(:|$)/i.test(text))
  // Moneycontrol places a summary and feedback prompt before the article.
  const feedback=clean.findIndex(([,text])=>/^Did our AI summary help\?$/i.test(text.trim()))
- const start=url.hostname.endsWith('.moneycontrol.com')&&feedback>=0&&feedback+1<clean.length?feedback+1:0
- add(headline,clean.slice(start),url.hostname,parsed?.lang)
- }catch{$('status').textContent='Could not read this page. It may block browser access or require sign-in. Use Paste text for content you can access.'}
+ const start=source.endsWith('.moneycontrol.com')&&feedback>=0&&feedback+1<clean.length?feedback+1:0
+ add(headline,clean.slice(start),source,parsed?.lang)
+ $('fallback').hidden=true
+}
+$('copyArticle').onclick=()=>$('paste').click()
+$('savedPage').onclick=()=>$('htmlFile').click()
+$('htmlFile').onchange=async()=>{
+ const file=$('htmlFile').files[0]
+ if(!file)return
+ $('htmlFile').value=''
+ try{importPage(await file.text(),file.name)}
+ catch{$('reason').textContent='No readable article found in this file. Copy the visible article and choose Paste text.'}
+}
+$('url').oninput=()=>{$('fallback').hidden=true;$('status').textContent=''}
+$('link').onsubmit=async e=>{
+ e.preventDefault()
+ const url=new URL($('url').value)
+ $('fallback').hidden=true
+ if(!['https:','http:'].includes(url.protocol)||url.username||url.password){
+  $('status').textContent='Enter a public HTTP or HTTPS address without login details.'
+  return
+ }
+ $('source').href=url.href
+ $('status').textContent='Opening article…'
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),15000)
+ const submit=$('link').querySelector('button')
+ submit.disabled=true
+ let message
+ try{
+  const response=await fetch(url,{credentials:'omit',signal:controller.signal,referrerPolicy:'no-referrer'})
+  if(!response.ok)message='The website returned HTTP '+response.status+'. Check the address and your access to the page.'
+  else if(!response.headers.get('content-type')?.includes('html'))message='This link returned a file. Download it and use the document upload option.'
+  else{
+   const html=await response.text()
+   try{importPage(html,url.hostname)}
+   catch{message='The page loaded, but PageLilt could not find readable article text.'}
+  }
+ }catch{
+  if(controller.signal.aborted)message='The page took too long to respond. Try again.'
+  else if(!navigator.onLine)message='You appear to be offline. Reconnect to open web links.'
+  else message='Your browser could not fetch '+url.hostname+'. The site may restrict access from other apps, or the connection failed.'
+ }finally{
+  clearTimeout(timer)
+  submit.disabled=false
+  $('status').textContent=''
+  if(message){$('reason').textContent=message;$('fallback').hidden=false}
+ }
 }
 async function pdf(data){
  const lib=await import('./vendor/pdf.mjs')
